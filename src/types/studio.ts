@@ -1,6 +1,7 @@
 export type NavTabId =
   | 'dashboard'
   | 'input'
+  | 'input-clone'
   | 'video-analysis'
   | 'product-analysis'
   | 'motion-scenes'
@@ -312,6 +313,8 @@ export interface AnalysisProject {
   createdAt: string;
   updatedAt: string;
   videoMeta: VideoMetadata | null;
+  promptShotVideoInput?: string;
+  voiceOverScriptInput?: string;
   extractedFrames: ExtractedFrame[];
   productPhotos: ProductPhoto[];
   userProductNameInput: string;
