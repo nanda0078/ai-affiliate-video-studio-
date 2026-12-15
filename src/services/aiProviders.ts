@@ -747,6 +747,210 @@ Return a single JSON object with the exact same structure as FullAnalysisRespons
   return extractJsonFromText<FullAnalysisResponse>(raw);
 }
 
+export async function analyzeShotPromptAndProducts(
+  config: AIModuleConfig,
+  params: {
+    promptShotVideo: string;
+    voiceOverScript?: string;
+    productPhotos: ProductPhoto[];
+    userProductName: string;
+    userProductDimensions: string;
+    userProductNotes: string;
+    developmentMode: DevelopmentMode;
+  }
+): Promise<FullAnalysisResponse> {
+  const images: ImagePart[] = params.productPhotos.map((p, idx) => {
+    const { mimeType, base64 } = parseDataUrl(p.dataUrl);
+    return {
+      mimeType,
+      base64,
+      caption: `[USER_PRODUCT_PHOTO_${idx + 1} - Angle: ${p.label} - PART OF ONE SINGLE PRODUCT IDENTITY]`,
+    };
+  });
+
+  const systemPrompt = `You are the AI Affiliate Video Analyzer & Product Replacement Studio engine operating in SHOT-PROMPT REFERENCE MODE.
+CRITICAL RULES:
+1. The user has provided a structured "Prompt Shot Video" (shot-by-shot duration, visual activity, and scene goals) instead of an uploaded reference video file. Use this Prompt Shot Video as the PRIMARY structural reference for scenes, timestamps, motions, camera work, and affiliate marketing flow.
+2. All USER_PRODUCT_PHOTO images represent ONE SINGLE PRODUCT IDENTITY (Product Source of Truth). Preserve its exact shape, proportions, colors, material, texture, logo, text, and labels.
+3. Adapt every shot physically and realistically to fit the user's product and real-world dimensions.
+4. All analysis text values MUST be written in clear, natural INDONESIAN (Bahasa Indonesia). Output ONLY valid JSON.`;
+
+  const hasShotPrompt = params.promptShotVideo.trim().length > 0;
+
+  const userPrompt = `Analyze these ${params.productPhotos.length} user product photos (Product Source of Truth) together with the provided ${hasShotPrompt ? '"Prompt Shot Video"' : '"Skrip Voice-Over"'} as the primary scene & timing reference:
+
+${
+  hasShotPrompt
+    ? `=== PROMPT SHOT VIDEO (REFERENSI UTAMA) ===
+${params.promptShotVideo.trim()}
+=============================================`
+    : 'NOTE: Prompt Shot Video was not provided. Use the timestamped SKRIP VOICE-OVER below and the product photos to design matching visual scenes, camera movements, and product interactions for each voice-over segment.'
+}
+${
+  params.voiceOverScript?.trim()
+    ? `
+=== SKRIP VOICE-OVER (15–30 DETIK) ===
+${params.voiceOverScript.trim()}
+======================================`
+    : ''
+}
+
+User Product Name: ${params.userProductName || 'Identifikasi dari foto'}
+User Product Real-World Dimensions / Scale: ${params.userProductDimensions || 'Estimasi dari foto secara realistis'}
+User Product Notes: ${params.userProductNotes || 'Tidak ada catatan tambahan'}
+Selected Development Mode: ${params.developmentMode}
+
+Reconstruct the exact shot sequence from Prompt Shot Video into "scenes", "motions", "affiliateStructure", and "replacementMapping" tailored to the user's product.
+Return a single JSON object matching the FullAnalysisResponse schema:
+{
+  "videoIdentification": {
+    "sceneCount": number,
+    "totalDuration": "string",
+    "sceneDurationsSummary": "string",
+    "sceneChangeCount": number,
+    "affiliateContentType": "string",
+    "marketingConcept": "string",
+    "presentationStyle": "string"
+  },
+  "visualAnalysis": {
+    "environment": "string",
+    "background": "string",
+    "dominantColors": "string",
+    "lighting": "string",
+    "composition": "string",
+    "perspective": "string",
+    "depthOfField": "string",
+    "cameraFocus": "string",
+    "subjectAndProductPosition": "string"
+  },
+  "referenceProduct": {
+    "productType": "Referensi berbasis Prompt Shot Video (teks terstruktur)",
+    "shape": "—",
+    "colors": "—",
+    "material": "—",
+    "relativeSize": "—",
+    "packaging": "—",
+    "displayMethod": "Sesuai urutan shot pada Prompt Shot Video",
+    "usageMethod": "Sesuai demonstrasi pada Prompt Shot Video",
+    "brandIndicatorsToRemove": "Tidak ada (langsung menggunakan produk pengguna)"
+  },
+  "userProduct": {
+    "productName": "string",
+    "category": "string",
+    "shape": "string",
+    "proportions": "string",
+    "colors": "string",
+    "material": "string",
+    "texture": "string",
+    "logoAndText": "string",
+    "labels": "string",
+    "designDetails": "string",
+    "uniqueCharacteristics": "string",
+    "functionalUse": "string"
+  },
+  "interactionAnalysis": {
+    "holding": "string",
+    "pickingUp": "string",
+    "openingPackaging": "string",
+    "rotating": "string",
+    "showingDetails": "string",
+    "usingProduct": "string",
+    "placingBack": "string",
+    "environmentInteraction": "string"
+  },
+  "cameraAnalysis": {
+    "cameraAngle": "string",
+    "cameraDistance": "string",
+    "shotBreakdown": "string",
+    "cameraMovement": "string",
+    "focusChanges": "string"
+  },
+  "motions": [
+    {
+      "sceneNumber": 1,
+      "startPosition": "string",
+      "actionPerformed": "string",
+      "direction": "string",
+      "speed": "string",
+      "duration": "string",
+      "endPosition": "string",
+      "relationToProduct": "string",
+      "relationToCamera": "string"
+    }
+  ],
+  "scenes": [
+    {
+      "sceneNumber": 1,
+      "startTime": 0,
+      "endTime": 3,
+      "duration": 3,
+      "visualDescription": "string",
+      "productPosition": "string",
+      "subjectPosition": "string",
+      "subjectAction": "string",
+      "productInteraction": "string",
+      "cameraAngle": "string",
+      "cameraMovement": "string",
+      "lighting": "string",
+      "background": "string",
+      "transition": "string",
+      "textOverlay": "string",
+      "voiceOver": "string"
+    }
+  ],
+  "affiliateStructure": {
+    "openingHook": "string",
+    "productIntroduction": "string",
+    "productDemonstration": "string",
+    "productHighlight": "string",
+    "productBenefitsObserved": "string",
+    "unverifiedClaimsNote": "string",
+    "visualProof": "string",
+    "closing": "string",
+    "callToAction": "string",
+    "selectedAudioModes": ["Narasi voice-over", "Teks overlay"]
+  },
+  "replacementMapping": {
+    "mode": "${params.developmentMode}",
+    "adaptationSummary": "string",
+    "physicalFeasibilityNotes": "string",
+    "brandRemovalNotes": "Tidak diperlukan (menggunakan produk pengguna langsung).",
+    "newVideoConceptSummary": "string",
+    "sceneMappings": [
+      {
+        "sceneNumber": 1,
+        "referenceProductAction": "Sesuai Shot pada Prompt Shot Video",
+        "adaptedUserProductAction": "string",
+        "relativeScaleAndPerspective": "string",
+        "physicalInteractionAdjustment": "string"
+      }
+    ],
+    "creativeVariations": [
+      {
+        "id": "var_1",
+        "title": "string",
+        "visualApproach": "string",
+        "motionConcept": "string",
+        "compositionConcept": "string",
+        "sceneFlow": "string"
+      },
+      {
+        "id": "var_2",
+        "title": "string",
+        "visualApproach": "string",
+        "motionConcept": "string",
+        "compositionConcept": "string",
+        "sceneFlow": "string"
+      }
+    ],
+    "selectedVariationId": "var_1"
+  }
+}`;
+
+  const raw = await callMultimodalLLM(config, systemPrompt, userPrompt, images);
+  return extractJsonFromText<FullAnalysisResponse>(raw);
+}
+
 export async function runAIConsistencyCheck(
   config: AIModuleConfig,
   project: AnalysisProject
@@ -909,6 +1113,7 @@ CRITICAL RULES:
   const userPrompt = `Generate a complete 21-section professional AI video prompt in ENGLISH based on:
 User Product: ${JSON.stringify(project.userProduct)}
 User Product Real-World Dimensions (must be strictly preserved in scale, hand grip, and camera framing): ${project.userProductDimensionsInput || 'Use proportions from userProduct analysis'}
+${project.promptShotVideoInput?.trim() ? `PRIMARY SHOT-BY-SHOT REFERENCE (Prompt Shot Video — follow this shot sequence, timing, visual activity, and scene goals closely):\n${project.promptShotVideoInput.trim()}` : ''}
 Affiliate Structure: ${JSON.stringify(project.affiliateStructure)}
 Replacement Mapping (${project.replacementMapping?.mode}): ${JSON.stringify(project.replacementMapping)}
 ${selectedVariation ? `ACTIVE SELECTED CREATIVE VARIATION (MODE C — prioritize this visual approach, motion concept, composition, and scene flow): ${JSON.stringify(selectedVariation)}` : ''}
@@ -922,6 +1127,7 @@ Output Settings:
 - Camera Style: ${project.outputSettings.cameraStyle}
 - Audio: ${project.outputSettings.audioType}
 - Audio Language (Voice-over / Dialogue): ${(project.outputSettings.audioLanguage || 'Indonesia') === 'Indonesia' ? 'Indonesian (Bahasa Indonesia)' : 'English'}
+${project.voiceOverScriptInput?.trim() ? `- Reference Voice-Over Script (include & adapt timing in 20. AUDIO INSTRUCTIONS):\n${project.voiceOverScriptInput.trim()}` : ''}
 
 Note: Keep all 21 section headers and technical video instructions in English, but in 20. AUDIO INSTRUCTIONS explicitly specify that the spoken voice-over/dialogue must be delivered in ${(project.outputSettings.audioLanguage || 'Indonesia') === 'Indonesia' ? 'Indonesian (Bahasa Indonesia)' : 'English'}.
 ${
@@ -1105,7 +1311,11 @@ export function buildLocalStructuredPrompt(project: AnalysisProject): GeneratedP
     VIDEO_CONCEPT: conceptText,
     PRODUCT_IDENTITY: `${up?.productName || project.userProductNameInput || 'User Product'} (${up?.category || 'Consumer Product'}).`,
     PRODUCT_APPEARANCE: `Exact shape: ${up?.shape || 'match reference photo'}. Real-world dimensions & proportions: ${project.userProductDimensionsInput ? `${project.userProductDimensionsInput}; ` : ''}${up?.proportions || 'true to photo'}. Colors: ${up?.colors || 'match photo'}. Material & texture: ${up?.material || 'match photo'}, ${up?.texture || 'natural'}. Logo & labels: ${up?.logoAndText || 'preserve exact branding'}, ${up?.labels || 'preserve exact label'}.`,
-    SCENE_DESCRIPTION: sceneLines || 'Clean affiliate demonstration setting.',
+    SCENE_DESCRIPTION:
+      sceneLines ||
+      (project.promptShotVideoInput?.trim()
+        ? `Follow Prompt Shot Video sequence: ${project.promptShotVideoInput.trim()}`
+        : 'Clean affiliate demonstration setting.'),
     SUBJECT_DESCRIPTION: 'Natural human presenter hands and torso framed cleanly without distracting elements.',
     SUBJECT_ACTION: project.scenes.map((s) => s.subjectAction).filter(Boolean).join('; ') || 'Demonstrating the product naturally.',
     PRODUCT_INTERACTION: project.scenes.map((s) => s.productInteraction).filter(Boolean).join('; ') || 'Holding and showcasing product details.',
@@ -1121,7 +1331,7 @@ export function buildLocalStructuredPrompt(project: AnalysisProject): GeneratedP
     SCENE_TRANSITIONS: project.scenes.map((s) => `Scene ${s.sceneNumber}: ${s.transition}`).join(' | ') || 'Smooth cut transitions.',
     VIDEO_DURATION: durationText,
     ASPECT_RATIO: os.aspectRatio,
-    AUDIO_INSTRUCTIONS: `Audio mode: ${os.audioType}. Spoken audio / voice-over language: ${(os.audioLanguage || 'Indonesia') === 'Indonesia' ? 'Indonesian (Bahasa Indonesia)' : 'English'}. ${project.affiliateStructure?.selectedAudioModes.join(', ') || ''}`,
+    AUDIO_INSTRUCTIONS: `Audio mode: ${os.audioType}. Spoken audio / voice-over language: ${(os.audioLanguage || 'Indonesia') === 'Indonesia' ? 'Indonesian (Bahasa Indonesia)' : 'English'}. ${project.voiceOverScriptInput?.trim() ? `Script: ${project.voiceOverScriptInput.trim()} ` : ''}${project.affiliateStructure?.selectedAudioModes.join(', ') || ''}`,
     NEGATIVE_PROMPT: 'distorted product shape, altered logo, unreadable or hallucinated text, extra fingers, morphing object, inconsistent lighting, blurry product label, reference brand watermark, sudden teleportation, low resolution, artifacts.',
   };
 

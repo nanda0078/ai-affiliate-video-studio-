@@ -10,6 +10,9 @@ import {
   AlertCircle,
   Loader2,
   Scissors,
+  FileText,
+  Mic,
+  Copy,
 } from 'lucide-react';
 import type {
   AnalysisProject,
@@ -19,6 +22,8 @@ import type {
 } from '../types/studio';
 import {
   PRODUCT_PHOTO_SLOTS,
+  PROMPT_SHOT_VIDEO_EXAMPLE,
+  VOICE_OVER_SCRIPT_EXAMPLE,
   formatDuration,
   formatFileSize,
 } from '../utils/defaults';
@@ -44,6 +49,10 @@ interface InputPageProps {
   onUpdateProductInfo: (name: string, dimensions: string, notes: string) => void;
   onRunAnalysis: () => Promise<void>;
   onRunProductOnlyAnalysis: () => Promise<void>;
+  inputVariant?: 'video' | 'shot-prompt';
+  onPromptShotVideoChange?: (text: string) => void;
+  onVoiceOverScriptChange?: (text: string) => void;
+  onRunShotPromptAnalysis?: () => Promise<void>;
 }
 
 export const InputPage: React.FC<InputPageProps> = ({
@@ -64,6 +73,10 @@ export const InputPage: React.FC<InputPageProps> = ({
   onUpdateProductInfo,
   onRunAnalysis,
   onRunProductOnlyAnalysis,
+  inputVariant = 'video',
+  onPromptShotVideoChange,
+  onVoiceOverScriptChange,
+  onRunShotPromptAnalysis,
 }) => {
   const videoInputRef = useRef<HTMLInputElement>(null);
   const videoPlayerRef = useRef<HTMLVideoElement>(null);
@@ -117,6 +130,15 @@ export const InputPage: React.FC<InputPageProps> = ({
   const canAnalyze = Boolean(
     project.videoMeta && videoObjectUrl && project.productPhotos.length >= 1 && !isAnalyzing
   );
+  const hasShotOrVoice = Boolean(
+    (project.promptShotVideoInput || '').trim().length > 0 ||
+      (project.voiceOverScriptInput || '').trim().length > 0
+  );
+  const canAnalyzeShotPrompt = Boolean(
+    hasShotOrVoice &&
+      project.productPhotos.length >= 1 &&
+      !isAnalyzing
+  );
   const canAnalyzeProductOnly = Boolean(
     project.productPhotos.length >= 1 && !isAnalyzing
   );
@@ -157,33 +179,129 @@ export const InputPage: React.FC<InputPageProps> = ({
         </div>
       )}
 
-      {/* Section 3: INPUT VIDEO REFERENSI */}
-      <StudioCard
-        title="1. Input Video Affiliate Referensi"
-        subtitle="Unggah video referensi (MP4, MOV, WebM). Analisis tidak berjalan otomatis sebelum Anda menekan tombol ANALISIS VIDEO."
-        action={
-          project.videoMeta && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => videoInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Ganti Video
-              </button>
-              <button
-                type="button"
-                onClick={onVideoRemove}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Hapus
-              </button>
+      {/* Section 3: INPUT VIDEO REFERENSI or PROMPT SHOT VIDEO */}
+      {inputVariant === 'shot-prompt' ? (
+        <>
+          <StudioCard
+            title="1. Prompt Shot Video"
+            subtitle="Susun atau tempel instruksi adegan video affiliate secara berurutan berdasarkan pembagian shot, durasi, aktivitas visual, dan tujuan setiap adegan."
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onPromptShotVideoChange?.(PROMPT_SHOT_VIDEO_EXAMPLE)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/25"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  Gunakan Contoh Shot 1–5
+                </button>
+                {(project.promptShotVideoInput || '').trim() && (
+                  <button
+                    type="button"
+                    onClick={() => onPromptShotVideoChange?.('')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Bersihkan
+                  </button>
+                )}
+              </div>
+            }
+          >
+            <div>
+              <textarea
+                id="prompt-shot-video-input"
+                aria-label="Prompt Shot Video"
+                rows={13}
+                value={project.promptShotVideoInput || ''}
+                onChange={(e) => onPromptShotVideoChange?.(e.target.value)}
+                placeholder={PROMPT_SHOT_VIDEO_EXAMPLE}
+                className="w-full resize-y rounded-xl border border-zinc-800 bg-zinc-950 p-4 font-sans text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+              />
+              <p className="mt-2 text-[11px] text-zinc-500">
+                Isi Prompt Shot Video menjadi sumber referensi utama untuk urutan shot, rentang waktu, deskripsi visual, tujuan adegan, dan pembuatan prompt video affiliate akhir.
+              </p>
             </div>
-          )
-        }
-      >
+          </StudioCard>
+
+          <StudioCard
+            title="2. Skrip Voice-Over (15–30 Detik)"
+            subtitle="Opsional: masukkan skrip narasi atau dialog bertimestamp untuk disinkronkan ke Scene Editor dan 20. AUDIO INSTRUCTIONS."
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onVoiceOverScriptChange?.(VOICE_OVER_SCRIPT_EXAMPLE)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-3 py-1.5 text-xs font-medium text-violet-200 hover:bg-violet-500/25"
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                  Gunakan Contoh Skrip
+                </button>
+                {(project.voiceOverScriptInput || '').trim() && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigator.clipboard?.writeText(project.voiceOverScriptInput || '')
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      Salin Skrip
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onVoiceOverScriptChange?.('')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Bersihkan
+                    </button>
+                  </>
+                )}
+              </div>
+            }
+          >
+            <div>
+              <textarea
+                id="voice-over-script-input"
+                aria-label="Skrip Voice-Over (15–30 Detik)"
+                rows={6}
+                value={project.voiceOverScriptInput || ''}
+                onChange={(e) => onVoiceOverScriptChange?.(e.target.value)}
+                placeholder={VOICE_OVER_SCRIPT_EXAMPLE}
+                className="w-full resize-y rounded-xl border border-zinc-800 bg-zinc-950 p-4 font-sans text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+              />
+            </div>
+          </StudioCard>
+        </>
+      ) : (
+        <StudioCard
+          title="1. Input Video Affiliate Referensi"
+          subtitle="Unggah video referensi (MP4, MOV, WebM). Analisis tidak berjalan otomatis sebelum Anda menekan tombol ANALISIS VIDEO."
+          action={
+            project.videoMeta && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => videoInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Ganti Video
+                </button>
+                <button
+                  type="button"
+                  onClick={onVideoRemove}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/20"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Hapus
+                </button>
+              </div>
+            )
+          }
+        >
         <input
           ref={videoInputRef}
           type="file"
@@ -319,10 +437,15 @@ export const InputPage: React.FC<InputPageProps> = ({
           </div>
         )}
       </StudioCard>
+      )}
 
       {/* Section 4: PRODUCT INPUT */}
       <StudioCard
-        title="2. PRODUCT INPUT — Foto Produk Pengguna (Product Source of Truth)"
+        title={
+          inputVariant === 'shot-prompt'
+            ? '3. PRODUCT INPUT — Foto Produk Pengguna (Product Source of Truth)'
+            : '2. PRODUCT INPUT — Foto Produk Pengguna (Product Source of Truth)'
+        }
         subtitle="Unggah minimal 1 foto produk Anda. Seluruh foto akan dianalisis AI sebagai SATU identitas produk yang sama."
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 mb-5">
@@ -483,11 +606,17 @@ export const InputPage: React.FC<InputPageProps> = ({
               Siap Menjalankan AI Video Analyzer?
             </h4>
             <p className="mt-1 text-xs text-zinc-400">
-              {!project.videoMeta
-                ? 'Unggah video referensi terlebih dahulu.'
-                : project.productPhotos.length === 0
-                  ? 'Unggah minimal 1 foto produk Anda.'
-                  : `Video (${project.videoMeta.fileName}) dan ${project.productPhotos.length} foto produk siap dianalisis.`}
+              {inputVariant === 'shot-prompt'
+                ? !hasShotOrVoice
+                  ? 'Isi minimal Prompt Shot Video atau Skrip Voice-Over terlebih dahulu.'
+                  : project.productPhotos.length === 0
+                    ? 'Unggah minimal 1 foto produk Anda.'
+                    : `${(project.promptShotVideoInput || '').trim() ? 'Prompt Shot Video' : 'Skrip Voice-Over'} dan ${project.productPhotos.length} foto produk siap dianalisis.`
+                : !project.videoMeta
+                  ? 'Unggah video referensi terlebih dahulu.'
+                  : project.productPhotos.length === 0
+                    ? 'Unggah minimal 1 foto produk Anda.'
+                    : `Video (${project.videoMeta.fileName}) dan ${project.productPhotos.length} foto produk siap dianalisis.`}
             </p>
             {analysisProgress && (
               <p className="mt-1.5 text-xs font-medium text-cyan-300">{analysisProgress}</p>
@@ -498,39 +627,62 @@ export const InputPage: React.FC<InputPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              disabled={!canAnalyzeProductOnly}
-              onClick={onRunProductOnlyAnalysis}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-3 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
-              title="Buat konsep video & adegan langsung dari foto produk tanpa video referensi"
-            >
-              {isAnalyzing ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ImagePlus className="h-4 w-4" />
-              )}
-              ANALISIS PRODUK SAJA (Tanpa Video)
-            </button>
-
-            <button
-              type="button"
-              disabled={!canAnalyze}
-              onClick={onRunAnalysis}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-900/30 transition hover:from-violet-500 hover:to-cyan-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isAnalyzing ? (
-                <>
+            {inputVariant !== 'shot-prompt' && (
+              <button
+                type="button"
+                disabled={!canAnalyzeProductOnly}
+                onClick={onRunProductOnlyAnalysis}
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-3 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                title="Buat konsep video & adegan langsung dari foto produk tanpa video referensi"
+              >
+                {isAnalyzing ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Menganalisis...
-                </>
-              ) : (
-                <>
-                  <Play className="h-4 w-4" />
-                  ANALISIS VIDEO
-                </>
-              )}
-            </button>
+                ) : (
+                  <ImagePlus className="h-4 w-4" />
+                )}
+                ANALISIS PRODUK SAJA (Tanpa Video)
+              </button>
+            )}
+
+            {inputVariant === 'shot-prompt' ? (
+              <button
+                type="button"
+                disabled={!canAnalyzeShotPrompt}
+                onClick={onRunShotPromptAnalysis}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-900/30 transition hover:from-violet-500 hover:to-cyan-500 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Menganalisis...
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4" />
+                    ANALISIS SHOT &amp; PRODUK
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!canAnalyze}
+                onClick={onRunAnalysis}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-900/30 transition hover:from-violet-500 hover:to-cyan-500 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Menganalisis...
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4" />
+                    ANALISIS VIDEO
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
       </StudioCard>

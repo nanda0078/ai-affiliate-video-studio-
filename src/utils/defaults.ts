@@ -9,7 +9,7 @@ import type {
 
 export const APP_NAME = 'AI Affiliate Video Analyzer & Product Replacement Studio';
 export const APP_SHORT_NAME = 'AFFILIATE STUDIO';
-export const APP_VERSION = '2.0';
+export const APP_VERSION = '3.0';
 export const APP_VERSION_TAG = `V${APP_VERSION}`;
 export const APP_FULL_NAME = `${APP_NAME} ${APP_VERSION_TAG}`;
 
@@ -51,6 +51,26 @@ export const PROMPT_SECTION_ORDER: Array<{ key: PromptSectionKey; label: string 
   { key: 'AUDIO_INSTRUCTIONS', label: '20. AUDIO INSTRUCTIONS' },
   { key: 'NEGATIVE_PROMPT', label: '21. NEGATIVE PROMPT' },
 ];
+
+export const PROMPT_SHOT_VIDEO_EXAMPLE = `Shot 1 (0–3 detik) — Product Introduction / Hook
+Tampilkan produk secara jelas melalui adegan pembukaan atau unboxing dengan pencahayaan terang. Tambahkan teks Hook berukuran besar di bagian tengah layar untuk menarik perhatian penonton.
+
+Shot 2 (3–10 detik) — Product Detail
+Tampilkan close-up detail produk, seperti bahan, tekstur, kualitas material, desain, dan fitur utama produk.
+
+Shot 3 (10–18 detik) — Product Demonstration
+Tampilkan produk saat digunakan atau diuji secara langsung untuk memperlihatkan fungsi, cara penggunaan, dan manfaatnya.
+
+Shot 4 (18–25 detik) — Product Showcase / Social Proof
+Tampilkan variasi warna, ukuran, atau pilihan produk. Jika tersedia, tampilkan bukti ulasan pelanggan, rating bintang 5, atau testimoni positif.
+
+Shot 5 (25–30 detik) — Call to Action (CTA)
+Arahkan jari atau elemen panah ke tombol keranjang kuning. Tambahkan teks harga promo atau penawaran khusus untuk mendorong penonton melakukan pembelian.`;
+
+export const VOICE_OVER_SCRIPT_EXAMPLE = `[0-3 dtk | Hook] Pantesan produk ini laris banget dan banyak dicari tiap bulan!
+[3-12 dtk | Isi] Awalnya ragu, tapi pas lihat langsung detail bahan dan fungsinya, ternyata beneran worth it banget.
+[12-22 dtk | Bukti] Ratingnya tinggi dari ribuan pembeli dan kualitasnya terjamin.
+[22-30 dtk | CTA] Mumpung stok & promonya masih ada, langsung cek keranjang kuning atau link di bio sekarang sebelum kehabisan!`;
 
 export const DEFAULT_OMNI_REFERENCE: OmniReferenceSettings = {
   enableCharacterTag: false,
@@ -100,6 +120,8 @@ export function createNewProject(name = 'Proyek Affiliate Baru'): AnalysisProjec
     createdAt: now,
     updatedAt: now,
     videoMeta: null,
+    promptShotVideoInput: '',
+    voiceOverScriptInput: '',
     extractedFrames: [],
     productPhotos: [],
     userProductNameInput: '',

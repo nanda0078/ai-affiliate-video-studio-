@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import {
   LayoutDashboard,
   UploadCloud,
+  FileText,
   Film,
   Package,
   Activity,
@@ -50,6 +51,7 @@ import {
 import { extractVideoFrames, readVideoMetadata } from './services/videoProcessor';
 import {
   analyzeProductOnly,
+  analyzeShotPromptAndProducts,
   analyzeVideoAndProducts,
   buildLocalCreativeVariations,
   buildLocalStructuredPrompt,
@@ -78,6 +80,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'dashboard', label: 'DASHBOARD', icon: LayoutDashboard },
   { id: 'input', label: 'INPUT VIDEO & PRODUK', icon: UploadCloud },
+  { id: 'input-clone', label: 'INPUT SHOT & PRODUK', icon: FileText },
   { id: 'video-analysis', label: 'ANALISIS VIDEO REFERENSI', icon: Film },
   { id: 'product-analysis', label: 'ANALISIS PRODUK', icon: Package },
   { id: 'motion-scenes', label: 'ANALISIS GERAKAN & ADEGAN', icon: Activity },
@@ -98,6 +101,7 @@ export function App() {
   const [apiSettings, setApiSettings] = useState<APISettings>(() => loadAPISettings());
 
   const [selectedMode, setSelectedMode] = useState<DevelopmentMode>('reference_replication');
+  const [shotPromptMode, setShotPromptMode] = useState<DevelopmentMode>('creative_variation');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState('');
   const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -215,7 +219,11 @@ export function App() {
       URL.revokeObjectURL(videoObjectUrl);
     }
     setVideoObjectUrl(null);
-    setSelectedMode('reference_replication');
+    if (activeTab === 'input-clone') {
+      setShotPromptMode('creative_variation');
+    } else {
+      setSelectedMode('reference_replication');
+    }
     setAnalysisProgress('');
     setAnalysisError(null);
     setInputResetNonce((n) => n + 1);
@@ -239,6 +247,8 @@ export function App() {
         ...project,
         name: 'Proyek Affiliate Baru',
         videoMeta: null,
+        promptShotVideoInput: '',
+        voiceOverScriptInput: '',
         extractedFrames: [],
         productPhotos: [],
         userProductNameInput: '',
@@ -317,7 +327,7 @@ export function App() {
         userProductName: project.userProductNameInput,
         userProductDimensions: project.userProductDimensionsInput || '',
         userProductNotes: project.userProductNotesInput,
-        developmentMode: selectedMode,
+        developmentMode: shotPromptMode,
       });
 
       const scenesWithFrames: SceneItem[] = result.scenes.map((sc, idx) => {
@@ -395,7 +405,7 @@ export function App() {
         userProductName: project.userProductNameInput,
         userProductDimensions: project.userProductDimensionsInput || '',
         userProductNotes: project.userProductNotesInput,
-        developmentMode: selectedMode,
+        developmentMode: shotPromptMode,
       });
 
       const scenesWithFrames: SceneItem[] = result.scenes.map((sc, idx) => ({
@@ -433,6 +443,84 @@ export function App() {
       setActiveTab('dashboard');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gagal menjalankan analisis produk.';
+      setAnalysisError(msg);
+      setAnalysisProgress('');
+      showToast(msg, 'err');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleRunShotPromptAnalysis = async () => {
+    const hasShotOrVoice = Boolean(
+      (project.promptShotVideoInput || '').trim() ||
+        (project.voiceOverScriptInput || '').trim()
+    );
+    if (!hasShotOrVoice || project.productPhotos.length === 0) return;
+
+    if (!apiSettings.analyzer.apiKey.trim()) {
+      setAnalysisError(
+        'API Key AI Video Analyzer belum diisi. Silakan konfigurasi di menu API & PENGATURAN.'
+      );
+      showToast('Masukkan API Key di menu API & Pengaturan terlebih dahulu.', 'err');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+    const sourceLabel = (project.promptShotVideoInput || '').trim()
+      ? 'Prompt Shot Video'
+      : 'Skrip Voice-Over';
+    setAnalysisProgress(
+      `Menganalisis ${sourceLabel} + ${project.productPhotos.length} foto produk dengan ${apiSettings.analyzer.model}...`
+    );
+
+    try {
+      const result = await analyzeShotPromptAndProducts(apiSettings.analyzer, {
+        promptShotVideo: project.promptShotVideoInput || '',
+        voiceOverScript: project.voiceOverScriptInput || '',
+        productPhotos: project.productPhotos,
+        userProductName: project.userProductNameInput,
+        userProductDimensions: project.userProductDimensionsInput || '',
+        userProductNotes: project.userProductNotesInput,
+        developmentMode: shotPromptMode,
+      });
+
+      const scenesWithFrames: SceneItem[] = result.scenes.map((sc, idx) => ({
+        ...sc,
+        id: `scene_${Date.now()}_${idx}`,
+        locked: false,
+        lockedFields: [],
+        referenceFrameDataUrl: project.productPhotos[0]?.dataUrl,
+      }));
+
+      const motionsWithIds = result.motions.map((m, idx) => ({
+        ...m,
+        id: `motion_${Date.now()}_${idx}`,
+      }));
+
+      const updated: AnalysisProject = {
+        ...project,
+        analysisModeLabel: 'ai',
+        lastAnalyzedAt: new Date().toISOString(),
+        videoIdentification: result.videoIdentification,
+        visualAnalysis: result.visualAnalysis,
+        referenceProduct: result.referenceProduct,
+        userProduct: result.userProduct,
+        interactionAnalysis: result.interactionAnalysis,
+        cameraAnalysis: result.cameraAnalysis,
+        motions: motionsWithIds,
+        scenes: scenesWithFrames,
+        affiliateStructure: result.affiliateStructure,
+        replacementMapping: result.replacementMapping,
+      };
+
+      await persistProject(updated);
+      setAnalysisProgress('');
+      showToast('Analisis Prompt Shot Video & produk selesai!');
+      setActiveTab('dashboard');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menganalisis Prompt Shot Video.';
       setAnalysisError(msg);
       setAnalysisProgress('');
       showToast(msg, 'err');
@@ -555,6 +643,8 @@ export function App() {
     setActiveProjectId(next.id);
     setProject(next);
     setProjects((prev) => [next, ...prev]);
+    setSelectedMode('reference_replication');
+    setShotPromptMode('creative_variation');
     setActiveTab('input');
     showToast('Proyek baru dibuat.');
   };
@@ -747,7 +837,7 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {activeTab === 'input' && (
+            {(activeTab === 'input' || activeTab === 'input-clone') && (
               <button
                 type="button"
                 onClick={() => setShowResetConfirm(true)}
@@ -782,7 +872,7 @@ export function App() {
             />
           )}
 
-          {activeTab === 'input' && (
+          {(activeTab === 'input' || activeTab === 'input-clone') && (
             <InputPage
               key={`input_tab_${inputResetNonce}`}
               project={project}
@@ -790,9 +880,13 @@ export function App() {
               isAnalyzing={isAnalyzing}
               analysisProgress={analysisProgress}
               analysisError={analysisError}
-              selectedMode={selectedMode}
+              selectedMode={activeTab === 'input-clone' ? shotPromptMode : selectedMode}
               onSelectMode={(mode) => {
-                setSelectedMode(mode);
+                if (activeTab === 'input-clone') {
+                  setShotPromptMode(mode);
+                } else {
+                  setSelectedMode(mode);
+                }
                 if (project.replacementMapping) {
                   persistProject({
                     ...project,
@@ -821,6 +915,14 @@ export function App() {
               }
               onRunAnalysis={handleRunAnalysis}
               onRunProductOnlyAnalysis={handleRunProductOnlyAnalysis}
+              inputVariant={activeTab === 'input-clone' ? 'shot-prompt' : 'video'}
+              onPromptShotVideoChange={(promptShotVideoInput) =>
+                persistProject({ ...project, promptShotVideoInput })
+              }
+              onVoiceOverScriptChange={(voiceOverScriptInput) =>
+                persistProject({ ...project, voiceOverScriptInput })
+              }
+              onRunShotPromptAnalysis={handleRunShotPromptAnalysis}
             />
           )}
 
