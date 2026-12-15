@@ -14,6 +14,7 @@ import type {
 } from '../types/studio';
 import { ConsistencyBadge, StudioCard } from '../components/ui/StudioUI';
 import { VisualStyleSelect } from '../components/ui/VisualStyleSelect';
+import { OmniReferencePanel } from '../components/ui/OmniReferencePanel';
 import { PROMPT_SECTION_ORDER } from '../utils/defaults';
 
 interface PromptGeneratorPageProps {
@@ -54,7 +55,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Aspect Ratio
+              Rasio Aspek (Aspect Ratio)
             </label>
             <select
               value={os.aspectRatio}
@@ -72,7 +73,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Duration
+              Durasi Video (Duration)
             </label>
             <div className="flex gap-2">
               <select
@@ -109,7 +110,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Visual Style
+              Gaya Visual (Visual Style)
             </label>
             <VisualStyleSelect
               value={os.visualStyle}
@@ -119,7 +120,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Motion Level
+              Tingkat Gerakan (Motion Level)
             </label>
             <select
               value={os.motionLevel}
@@ -138,7 +139,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Camera Style
+              Gaya Kamera (Camera Style)
             </label>
             <select
               value={os.cameraStyle}
@@ -159,7 +160,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
-              Audio
+              Jenis Audio (Audio)
             </label>
             <select
               value={os.audioType}
@@ -196,6 +197,12 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
           </div>
         </div>
       </StudioCard>
+
+      {/* Omni 1.2 Flash Character & Voice Reference Tags (v2.0) */}
+      <OmniReferencePanel
+        value={os.omniReference}
+        onChange={(omniReference) => setField('omniReference', omniReference)}
+      />
 
       {/* Section 14: AI Consistency Checker */}
       <StudioCard
@@ -308,7 +315,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              {project.generatedPrompt ? 'Regenerate Prompt (AI)' : 'Generate Prompt (AI)'}
+              {project.generatedPrompt ? 'Buat Ulang Prompt (AI)' : 'Buat Prompt (AI)'}
             </button>
           </div>
         }
@@ -329,7 +336,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
               >
                 <Copy className="h-3.5 w-3.5" />
-                Copy Prompt
+                Salin Prompt
               </button>
               <button
                 type="button"
@@ -339,7 +346,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
               >
                 <Copy className="h-3.5 w-3.5" />
-                Copy Negative Prompt
+                Salin Negative Prompt
               </button>
               <button
                 type="button"
@@ -352,7 +359,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/40 bg-violet-500/15 px-3 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-500/25"
               >
                 <Copy className="h-3.5 w-3.5" />
-                Copy All
+                Salin Semua
               </button>
               <button
                 type="button"
@@ -360,7 +367,7 @@ export const PromptGeneratorPage: React.FC<PromptGeneratorPageProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export TXT
+                Unduh TXT
               </button>
             </div>
 

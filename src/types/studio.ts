@@ -219,6 +219,16 @@ export interface ProductReplacementMapping {
   selectedVariationId?: string;
 }
 
+export interface OmniReferenceSettings {
+  enableCharacterTag: boolean;
+  characterName: string;
+  characterDescription: string;
+  characterRefImages: string[];
+  enableVoiceTag: boolean;
+  voiceLabel: string;
+  voiceCharacteristics: string;
+}
+
 export interface OutputSettings {
   aspectRatio: '9:16' | '16:9' | '1:1' | '4:5';
   durationPreset: '5s' | '10s' | '15s' | '30s' | 'custom';
@@ -246,6 +256,7 @@ export interface OutputSettings {
     | 'Voice-over'
     | 'Dialogue';
   audioLanguage: 'Indonesia' | 'Inggris';
+  omniReference?: OmniReferenceSettings;
 }
 
 export type ConsistencyStatus = 'Valid' | 'Warning' | 'Conflict Detected';

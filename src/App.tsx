@@ -29,7 +29,12 @@ import type {
   ProductReplacementMapping,
   SceneItem,
 } from './types/studio';
-import { createNewProject } from './utils/defaults';
+import {
+  APP_FULL_NAME,
+  APP_SHORT_NAME,
+  APP_VERSION_TAG,
+  createNewProject,
+} from './utils/defaults';
 import {
   deleteProject,
   deleteProjectVideoBlob,
@@ -44,12 +49,17 @@ import {
 } from './services/storage';
 import { extractVideoFrames, readVideoMetadata } from './services/videoProcessor';
 import {
+  analyzeProductOnly,
   analyzeVideoAndProducts,
+  buildLocalCreativeVariations,
   buildLocalStructuredPrompt,
+  enforceOmniReferenceTags,
+  generateCreativeVariations,
   generateProfessionalVideoPrompt,
   runAIConsistencyCheck,
   runLocalPreCheck,
 } from './services/aiProviders';
+import { PROMPT_SECTION_ORDER } from './utils/defaults';
 import { DashboardPage } from './pages/DashboardPage';
 import { InputPage } from './pages/InputPage';
 import { VideoAnalysisPage } from './pages/VideoAnalysisPage';
@@ -94,6 +104,7 @@ export function App() {
 
   const [isCheckingConsistency, setIsCheckingConsistency] = useState(false);
   const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
+  const [isGeneratingVariations, setIsGeneratingVariations] = useState(false);
   const [promptError, setPromptError] = useState<string | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [inputResetNonce, setInputResetNonce] = useState(0);
@@ -103,6 +114,10 @@ export function App() {
   const showToast = useCallback((text: string, type: 'ok' | 'err' = 'ok') => {
     setToast({ text, type });
     setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  useEffect(() => {
+    document.title = APP_FULL_NAME;
   }, []);
 
   // Load projects from IndexedDB on startup
@@ -357,6 +372,75 @@ export function App() {
     }
   };
 
+  const handleRunProductOnlyAnalysis = async () => {
+    if (project.productPhotos.length === 0) return;
+
+    if (!apiSettings.analyzer.apiKey.trim()) {
+      setAnalysisError(
+        'API Key AI Video Analyzer belum diisi. Silakan konfigurasi di menu API & PENGATURAN.'
+      );
+      showToast('Masukkan API Key di menu API & Pengaturan terlebih dahulu.', 'err');
+      return;
+    }
+
+    setIsAnalyzing(true);
+    setAnalysisError(null);
+    setAnalysisProgress(
+      `Menganalisis ${project.productPhotos.length} foto produk tanpa video referensi dengan ${apiSettings.analyzer.model}...`
+    );
+
+    try {
+      const result = await analyzeProductOnly(apiSettings.analyzer, {
+        productPhotos: project.productPhotos,
+        userProductName: project.userProductNameInput,
+        userProductDimensions: project.userProductDimensionsInput || '',
+        userProductNotes: project.userProductNotesInput,
+        developmentMode: selectedMode,
+      });
+
+      const scenesWithFrames: SceneItem[] = result.scenes.map((sc, idx) => ({
+        ...sc,
+        id: `scene_${Date.now()}_${idx}`,
+        locked: false,
+        lockedFields: [],
+        referenceFrameDataUrl: project.productPhotos[0]?.dataUrl,
+      }));
+
+      const motionsWithIds = result.motions.map((m, idx) => ({
+        ...m,
+        id: `motion_${Date.now()}_${idx}`,
+      }));
+
+      const updated: AnalysisProject = {
+        ...project,
+        analysisModeLabel: 'ai',
+        lastAnalyzedAt: new Date().toISOString(),
+        videoIdentification: result.videoIdentification,
+        visualAnalysis: result.visualAnalysis,
+        referenceProduct: result.referenceProduct,
+        userProduct: result.userProduct,
+        interactionAnalysis: result.interactionAnalysis,
+        cameraAnalysis: result.cameraAnalysis,
+        motions: motionsWithIds,
+        scenes: scenesWithFrames,
+        affiliateStructure: result.affiliateStructure,
+        replacementMapping: result.replacementMapping,
+      };
+
+      await persistProject(updated);
+      setAnalysisProgress('');
+      showToast('Analisis produk & penyusunan konsep tanpa video selesai!');
+      setActiveTab('dashboard');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal menjalankan analisis produk.';
+      setAnalysisError(msg);
+      setAnalysisProgress('');
+      showToast(msg, 'err');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const handleRunConsistencyCheck = async (useAI: boolean) => {
     setIsCheckingConsistency(true);
     setPromptError(null);
@@ -395,6 +479,40 @@ export function App() {
       showToast(msg, 'err');
     } finally {
       setIsGeneratingPrompt(false);
+    }
+  };
+
+  const handleGenerateVariations = async (useAI: boolean) => {
+    if (!project.replacementMapping) return;
+    setIsGeneratingVariations(true);
+    try {
+      const variations = useAI
+        ? await generateCreativeVariations(apiSettings.promptGenerator, project)
+        : buildLocalCreativeVariations(project);
+      const existing = project.replacementMapping.creativeVariations || [];
+      const mergedVariations = [...existing, ...variations];
+      const existingSelectedId = project.replacementMapping.selectedVariationId;
+      const fallbackFirst = mergedVariations[0];
+      await persistProject({
+        ...project,
+        replacementMapping: {
+          ...project.replacementMapping,
+          mode: 'creative_variation',
+          creativeVariations: mergedVariations,
+          selectedVariationId: existingSelectedId || fallbackFirst?.id,
+          newVideoConceptSummary:
+            project.replacementMapping.newVideoConceptSummary ||
+            (fallbackFirst
+              ? `${fallbackFirst.title} — ${fallbackFirst.visualApproach} ${fallbackFirst.sceneFlow}`
+              : ''),
+        },
+      });
+      showToast(`${variations.length} variasi kreatif baru ditambahkan (total ${mergedVariations.length}).`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gagal membuat variasi kreatif.';
+      showToast(msg, 'err');
+    } finally {
+      setIsGeneratingVariations(false);
     }
   };
 
@@ -490,8 +608,13 @@ export function App() {
             AI
           </div>
           <div className="min-w-0">
-            <div className="truncate text-xs font-bold tracking-wide text-zinc-100">
-              AFFILIATE STUDIO
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-xs font-bold tracking-wide text-zinc-100">
+                {APP_SHORT_NAME}
+              </span>
+              <span className="shrink-0 rounded bg-violet-500/20 border border-violet-500/30 px-1.5 py-0.5 text-[10px] font-bold text-violet-300">
+                {APP_VERSION_TAG}
+              </span>
             </div>
             <div className="truncate text-[10px] text-zinc-500">
               Analyzer &amp; Replacement
@@ -554,7 +677,12 @@ export function App() {
           />
           <aside className="relative z-10 flex w-72 flex-col bg-zinc-950 border-r border-zinc-800">
             <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-4">
-              <span className="text-xs font-bold text-zinc-100">AFFILIATE STUDIO</span>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-bold text-zinc-100">{APP_SHORT_NAME}</span>
+                <span className="rounded bg-violet-500/20 border border-violet-500/30 px-1.5 py-0.5 text-[10px] font-bold text-violet-300">
+                  {APP_VERSION_TAG}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -604,11 +732,16 @@ export function App() {
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-bold text-zinc-100 sm:text-base">
-                {activeNavMeta.label}
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-sm font-bold text-zinc-100 sm:text-base">
+                  {activeNavMeta.label}
+                </h1>
+                <span className="hidden sm:inline-flex shrink-0 rounded-md border border-violet-500/30 bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-bold text-violet-300">
+                  {APP_VERSION_TAG}
+                </span>
+              </div>
               <p className="truncate text-[11px] text-zinc-500">
-                Proyek: {project.name}
+                {APP_FULL_NAME} • Proyek: {project.name}
               </p>
             </div>
           </div>
@@ -687,6 +820,7 @@ export function App() {
                 })
               }
               onRunAnalysis={handleRunAnalysis}
+              onRunProductOnlyAnalysis={handleRunProductOnlyAnalysis}
             />
           )}
 
@@ -722,11 +856,13 @@ export function App() {
           {activeTab === 'replacement' && (
             <ReplacementPage
               project={project}
+              isGeneratingVariations={isGeneratingVariations}
               onNavigate={setActiveTab}
               onUpdateReplacement={(replacementMapping: ProductReplacementMapping) => {
                 setSelectedMode(replacementMapping.mode);
                 persistProject({ ...project, replacementMapping });
               }}
+              onGenerateVariations={handleGenerateVariations}
             />
           )}
 
@@ -744,9 +880,29 @@ export function App() {
               isCheckingConsistency={isCheckingConsistency}
               isGeneratingPrompt={isGeneratingPrompt}
               promptError={promptError}
-              onUpdateOutputSettings={(outputSettings: OutputSettings) =>
-                persistProject({ ...project, outputSettings })
-              }
+              onUpdateOutputSettings={(outputSettings: OutputSettings) => {
+                if (project.generatedPrompt) {
+                  const syncedSections = enforceOmniReferenceTags(
+                    project.generatedPrompt.sections,
+                    outputSettings
+                  );
+                  const mainLines = PROMPT_SECTION_ORDER.filter(
+                    (s) => s.key !== 'NEGATIVE_PROMPT'
+                  ).map((s) => `${s.label}:\n${syncedSections[s.key] || ''}`);
+                  persistProject({
+                    ...project,
+                    outputSettings,
+                    generatedPrompt: {
+                      ...project.generatedPrompt,
+                      sections: syncedSections,
+                      fullPromptText: mainLines.join('\n\n'),
+                      negativePrompt: syncedSections.NEGATIVE_PROMPT || '',
+                    },
+                  });
+                } else {
+                  persistProject({ ...project, outputSettings });
+                }
+              }}
               onRunConsistencyCheck={handleRunConsistencyCheck}
               onGeneratePrompt={handleGeneratePrompt}
               onCopyText={handleCopyText}

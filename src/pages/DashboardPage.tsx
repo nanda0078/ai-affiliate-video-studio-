@@ -16,7 +16,7 @@ import {
   InfoGrid,
   StudioCard,
 } from '../components/ui/StudioUI';
-import { formatDuration } from '../utils/defaults';
+import { APP_FULL_NAME, formatDuration } from '../utils/defaults';
 
 interface DashboardPageProps {
   project: AnalysisProject;
@@ -39,7 +39,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-300">
               <Info className="h-3.5 w-3.5" />
-              Analyzer &amp; AI Video Prompt Generator (Bukan Pembuat Video Otomatis)
+              {APP_FULL_NAME} • Analyzer &amp; AI Video Prompt Generator
             </div>
             <h2 className="mt-2.5 text-xl font-bold text-zinc-100">{project.name}</h2>
             <p className="mt-1 text-xs text-zinc-400">
@@ -347,7 +347,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
                   >
                     <Copy className="h-3.5 w-3.5" />
-                    Copy Prompt
+                    Salin Prompt
                   </button>
                 </div>
                 <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-zinc-200">
@@ -371,7 +371,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
                   >
                     <Copy className="h-3.5 w-3.5" />
-                    Copy Negative Prompt
+                    Salin Negative Prompt
                   </button>
                 </div>
                 <pre className="whitespace-pre-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-rose-200/90">

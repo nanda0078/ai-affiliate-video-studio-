@@ -19,16 +19,16 @@ const EDITABLE_FIELDS: Array<{
   label: string;
   multiline?: boolean;
 }> = [
-  { key: 'visualDescription', label: 'Scene Description', multiline: true },
-  { key: 'productInteraction', label: 'Product Action / Interaction', multiline: true },
-  { key: 'subjectAction', label: 'Human Interaction / Subject Action', multiline: true },
-  { key: 'cameraMovement', label: 'Camera Movement' },
-  { key: 'cameraAngle', label: 'Camera Angle' },
-  { key: 'lighting', label: 'Lighting' },
-  { key: 'background', label: 'Background' },
-  { key: 'transition', label: 'Transition' },
-  { key: 'textOverlay', label: 'Text Overlay' },
-  { key: 'voiceOver', label: 'Voice-over', multiline: true },
+  { key: 'visualDescription', label: 'Deskripsi Adegan (Scene Description)', multiline: true },
+  { key: 'productInteraction', label: 'Aksi Produk (Product Action)', multiline: true },
+  { key: 'subjectAction', label: 'Interaksi Manusia (Human Interaction)', multiline: true },
+  { key: 'cameraMovement', label: 'Pergerakan Kamera (Camera Movement)' },
+  { key: 'cameraAngle', label: 'Sudut Kamera (Camera Angle)' },
+  { key: 'lighting', label: 'Pencahayaan (Lighting)' },
+  { key: 'background', label: 'Latar Belakang (Background)' },
+  { key: 'transition', label: 'Transisi (Transition)' },
+  { key: 'textOverlay', label: 'Teks Layar (Text Overlay)' },
+  { key: 'voiceOver', label: 'Narasi / Voice-over', multiline: true },
 ];
 
 export const SceneEditorPage: React.FC<SceneEditorPageProps> = ({
@@ -223,7 +223,7 @@ export const SceneEditorPage: React.FC<SceneEditorPageProps> = ({
             {/* Duration & Timestamps */}
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Start (s)</label>
+                <label className="block text-[11px] text-zinc-400 mb-1">Mulai (detik)</label>
                 <input
                   type="number"
                   step={0.1}
@@ -235,7 +235,7 @@ export const SceneEditorPage: React.FC<SceneEditorPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">End (s)</label>
+                <label className="block text-[11px] text-zinc-400 mb-1">Selesai (detik)</label>
                 <input
                   type="number"
                   step={0.1}
@@ -247,7 +247,7 @@ export const SceneEditorPage: React.FC<SceneEditorPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-zinc-400 mb-1">Duration (s)</label>
+                <label className="block text-[11px] text-zinc-400 mb-1">Durasi (detik)</label>
                 <input
                   type="number"
                   step={0.1}
@@ -285,11 +285,11 @@ export const SceneEditorPage: React.FC<SceneEditorPageProps> = ({
                       >
                         {isFieldLocked ? (
                           <>
-                            <Lock className="h-2.5 w-2.5" /> Locked
+                            <Lock className="h-2.5 w-2.5" /> Terkunci
                           </>
                         ) : (
                           <>
-                            <Unlock className="h-2.5 w-2.5" /> Lock
+                            <Unlock className="h-2.5 w-2.5" /> Kunci
                           </>
                         )}
                       </button>
