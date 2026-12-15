@@ -24,6 +24,7 @@ import {
 } from '../utils/defaults';
 import { readFileAsDataUrl } from '../services/videoProcessor';
 import { StudioCard } from '../components/ui/StudioUI';
+import { DevelopmentModeSelect } from '../components/ui/DevelopmentModeSelect';
 
 interface InputPageProps {
   project: AnalysisProject;
@@ -42,6 +43,7 @@ interface InputPageProps {
   onSetPrimaryPhoto: (id: string) => void;
   onUpdateProductInfo: (name: string, dimensions: string, notes: string) => void;
   onRunAnalysis: () => Promise<void>;
+  onRunProductOnlyAnalysis: () => Promise<void>;
 }
 
 export const InputPage: React.FC<InputPageProps> = ({
@@ -61,6 +63,7 @@ export const InputPage: React.FC<InputPageProps> = ({
   onSetPrimaryPhoto,
   onUpdateProductInfo,
   onRunAnalysis,
+  onRunProductOnlyAnalysis,
 }) => {
   const videoInputRef = useRef<HTMLInputElement>(null);
   const videoPlayerRef = useRef<HTMLVideoElement>(null);
@@ -114,6 +117,9 @@ export const InputPage: React.FC<InputPageProps> = ({
   const canAnalyze = Boolean(
     project.videoMeta && videoObjectUrl && project.productPhotos.length >= 1 && !isAnalyzing
   );
+  const canAnalyzeProductOnly = Boolean(
+    project.productPhotos.length >= 1 && !isAnalyzing
+  );
 
   return (
     <div className="space-y-6">
@@ -136,15 +142,10 @@ export const InputPage: React.FC<InputPageProps> = ({
             <label className="block text-xs font-medium text-zinc-400 mb-1.5">
               Mode Pengembangan Video Target
             </label>
-            <select
+            <DevelopmentModeSelect
               value={selectedMode}
-              onChange={(e) => onSelectMode(e.target.value as DevelopmentMode)}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
-            >
-              <option value="reference_replication">MODE A — Reference Motion Replication</option>
-              <option value="product_showcase">MODE B — Product Showcase</option>
-              <option value="creative_variation">MODE C — Creative Affiliate Variation</option>
-            </select>
+              onChange={onSelectMode}
+            />
           </div>
         </div>
       </StudioCard>
@@ -496,24 +497,41 @@ export const InputPage: React.FC<InputPageProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={!canAnalyze}
-            onClick={onRunAnalysis}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-900/30 transition hover:from-violet-500 hover:to-cyan-500 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {isAnalyzing ? (
-              <>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={!canAnalyzeProductOnly}
+              onClick={onRunProductOnlyAnalysis}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-3 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+              title="Buat konsep video & adegan langsung dari foto produk tanpa video referensi"
+            >
+              {isAnalyzing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Menganalisis Video...
-              </>
-            ) : (
-              <>
-                <Play className="h-4 w-4" />
-                ANALISIS VIDEO
-              </>
-            )}
-          </button>
+              ) : (
+                <ImagePlus className="h-4 w-4" />
+              )}
+              ANALISIS PRODUK SAJA (Tanpa Video)
+            </button>
+
+            <button
+              type="button"
+              disabled={!canAnalyze}
+              onClick={onRunAnalysis}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-900/30 transition hover:from-violet-500 hover:to-cyan-500 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Menganalisis...
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4" />
+                  ANALISIS VIDEO
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </StudioCard>
 

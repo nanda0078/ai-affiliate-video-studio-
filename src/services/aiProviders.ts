@@ -4,6 +4,7 @@ import type {
   AnalysisProject,
   CameraAnalysis,
   ConsistencyCheckResult,
+  CreativeVariationConcept,
   DevelopmentMode,
   ExtractedFrame,
   GeneratedPromptData,
@@ -557,6 +558,195 @@ Return a single JSON object with these exact keys:
   return extractJsonFromText<FullAnalysisResponse>(raw);
 }
 
+export async function analyzeProductOnly(
+  config: AIModuleConfig,
+  params: {
+    productPhotos: ProductPhoto[];
+    userProductName: string;
+    userProductDimensions: string;
+    userProductNotes: string;
+    developmentMode: DevelopmentMode;
+  }
+): Promise<FullAnalysisResponse> {
+  const images: ImagePart[] = params.productPhotos.map((p, idx) => {
+    const { mimeType, base64 } = parseDataUrl(p.dataUrl);
+    return {
+      mimeType,
+      base64,
+      caption: `[USER_PRODUCT_PHOTO_${idx + 1} - Angle: ${p.label} - PART OF ONE SINGLE PRODUCT IDENTITY]`,
+    };
+  });
+
+  const effectiveMode: DevelopmentMode =
+    params.developmentMode === 'reference_replication'
+      ? 'product_showcase'
+      : params.developmentMode;
+
+  const systemPrompt = `You are the AI Affiliate Video Analyzer & Prompt Studio engine operating in PRODUCT-ONLY MODE (No Reference Video).
+CRITICAL RULES:
+1. There is NO reference video. Do NOT invent or claim any reference video. Clearly label reference-video-only fields as "Tidak menggunakan video referensi (Mode Produk Saja)".
+2. All USER_PRODUCT_PHOTO images represent ONE SINGLE PRODUCT IDENTITY (Product Source of Truth). Preserve its exact shape, proportions, colors, material, texture, logo, text, and labels.
+3. Design a realistic, high-converting affiliate video concept, scene-by-scene timeline (3-5 scenes totaling ~15s), natural human hand/product interactions, camera angles/movements, and 2 distinct Creative Affiliate Variations in INDONESIAN.
+4. Respect User Product Real-World Dimensions / Scale if provided.
+5. All analysis text values MUST be written in clear, natural INDONESIAN (Bahasa Indonesia). Output ONLY valid JSON.`;
+
+  const userPrompt = `Analyze these ${params.productPhotos.length} user product photos (Product Source of Truth) without a reference video and generate a complete affiliate video concept.
+
+User Product Name: ${params.userProductName || 'Identifikasi dari foto'}
+User Product Real-World Dimensions / Scale: ${params.userProductDimensions || 'Estimasi dari foto secara realistis'}
+User Product Notes: ${params.userProductNotes || 'Tidak ada catatan tambahan'}
+Target Mode: ${effectiveMode}
+
+Return a single JSON object with the exact same structure as FullAnalysisResponse:
+{
+  "videoIdentification": {
+    "sceneCount": number,
+    "totalDuration": "string (mis. ~15 detik)",
+    "sceneDurationsSummary": "string",
+    "sceneChangeCount": number,
+    "affiliateContentType": "string",
+    "marketingConcept": "string",
+    "presentationStyle": "string"
+  },
+  "visualAnalysis": {
+    "environment": "string",
+    "background": "string",
+    "dominantColors": "string",
+    "lighting": "string",
+    "composition": "string",
+    "perspective": "string",
+    "depthOfField": "string",
+    "cameraFocus": "string",
+    "subjectAndProductPosition": "string"
+  },
+  "referenceProduct": {
+    "productType": "Tidak menggunakan video referensi (Mode Produk Saja)",
+    "shape": "—",
+    "colors": "—",
+    "material": "—",
+    "relativeSize": "—",
+    "packaging": "—",
+    "displayMethod": "—",
+    "usageMethod": "—",
+    "brandIndicatorsToRemove": "Tidak ada (langsung menggunakan produk pengguna)"
+  },
+  "userProduct": {
+    "productName": "string",
+    "category": "string",
+    "shape": "string",
+    "proportions": "string",
+    "colors": "string",
+    "material": "string",
+    "texture": "string",
+    "logoAndText": "string",
+    "labels": "string",
+    "designDetails": "string",
+    "uniqueCharacteristics": "string",
+    "functionalUse": "string"
+  },
+  "interactionAnalysis": {
+    "holding": "string",
+    "pickingUp": "string",
+    "openingPackaging": "string",
+    "rotating": "string",
+    "showingDetails": "string",
+    "usingProduct": "string",
+    "placingBack": "string",
+    "environmentInteraction": "string"
+  },
+  "cameraAnalysis": {
+    "cameraAngle": "string",
+    "cameraDistance": "string",
+    "shotBreakdown": "string",
+    "cameraMovement": "string",
+    "focusChanges": "string"
+  },
+  "motions": [
+    {
+      "sceneNumber": 1,
+      "startPosition": "string",
+      "actionPerformed": "string",
+      "direction": "string",
+      "speed": "string",
+      "duration": "string",
+      "endPosition": "string",
+      "relationToProduct": "string",
+      "relationToCamera": "string"
+    }
+  ],
+  "scenes": [
+    {
+      "sceneNumber": 1,
+      "startTime": 0,
+      "endTime": 3.5,
+      "duration": 3.5,
+      "visualDescription": "string",
+      "productPosition": "string",
+      "subjectPosition": "string",
+      "subjectAction": "string",
+      "productInteraction": "string",
+      "cameraAngle": "string",
+      "cameraMovement": "string",
+      "lighting": "string",
+      "background": "string",
+      "transition": "string",
+      "textOverlay": "string",
+      "voiceOver": "string"
+    }
+  ],
+  "affiliateStructure": {
+    "openingHook": "string",
+    "productIntroduction": "string",
+    "productDemonstration": "string",
+    "productHighlight": "string",
+    "productBenefitsObserved": "string",
+    "unverifiedClaimsNote": "string",
+    "visualProof": "string",
+    "closing": "string",
+    "callToAction": "string",
+    "selectedAudioModes": ["Narasi voice-over"]
+  },
+  "replacementMapping": {
+    "mode": "${effectiveMode}",
+    "adaptationSummary": "Konsep disusun langsung dari foto produk pengguna tanpa video referensi.",
+    "physicalFeasibilityNotes": "string",
+    "brandRemovalNotes": "Tidak diperlukan (menggunakan produk pengguna langsung).",
+    "newVideoConceptSummary": "string",
+    "sceneMappings": [
+      {
+        "sceneNumber": 1,
+        "referenceProductAction": "Mode Produk Saja (tanpa referensi)",
+        "adaptedUserProductAction": "string",
+        "relativeScaleAndPerspective": "string",
+        "physicalInteractionAdjustment": "string"
+      }
+    ],
+    "creativeVariations": [
+      {
+        "id": "var_1",
+        "title": "string",
+        "visualApproach": "string",
+        "motionConcept": "string",
+        "compositionConcept": "string",
+        "sceneFlow": "string"
+      },
+      {
+        "id": "var_2",
+        "title": "string",
+        "visualApproach": "string",
+        "motionConcept": "string",
+        "compositionConcept": "string",
+        "sceneFlow": "string"
+      }
+    ],
+    "selectedVariationId": "var_1"
+  }
+}`;
+
+  const raw = await callMultimodalLLM(config, systemPrompt, userPrompt, images);
+  return extractJsonFromText<FullAnalysisResponse>(raw);
+}
+
 export async function runAIConsistencyCheck(
   config: AIModuleConfig,
   project: AnalysisProject
@@ -590,6 +780,87 @@ Return JSON:
   };
 }
 
+function resolveOmniTags(os: OutputSettings) {
+  const omni = os.omniReference;
+  const hasCharRef = Boolean(omni?.enableCharacterTag);
+  const hasVoiceRef = Boolean(omni?.enableVoiceTag);
+  return { omni, hasCharRef, hasVoiceRef };
+}
+
+const CHAR_REF_LOCK_INSTRUCTION =
+  'Use the uploaded character reference as the definitive visual identity throughout the entire video. Preserve the exact facial features, face shape, skin appearance, body proportions, hairstyle or hijab, and other recognizable characteristics. Do not generate, reinterpret, replace, or substitute the referenced character with another person.';
+
+const VOICE_REF_LOCK_INSTRUCTION =
+  'Use the referenced voice as the definitive voice identity throughout the entire video. Maintain consistent vocal characteristics, including voice tone, pitch, timbre, accent, pronunciation, articulation, and speaking style across all dialogue and voice-over segments.';
+
+const TEMPORAL_CHAR_CLAUSE =
+  'Maintain strict visual character identity consistency across all scenes, camera angles, expressions, poses, and lighting changes.';
+
+const TEMPORAL_VOICE_CLAUSE =
+  'Maintain strict voice identity consistency across all dialogue and voice-over segments from start to finish.';
+
+/**
+ * Deterministic post-processor & validator:
+ * Strips all Character/Voice reference tags & instructions first, then injects them
+ * ONLY for checkboxes that are currently ACTIVE (independent per checkbox).
+ */
+export function enforceOmniReferenceTags(
+  rawSections: Record<PromptSectionKey, string>,
+  os: OutputSettings
+): Record<PromptSectionKey, string> {
+  const { omni, hasCharRef, hasVoiceRef } = resolveOmniTags(os);
+  const sections = { ...rawSections };
+
+  // 1. Strip any previous/misplaced reference tags & conditional instructions from all sections
+  for (const key of Object.keys(sections) as PromptSectionKey[]) {
+    let val = sections[key] || '';
+    val = val
+      .replace(/\[tag your character image\]/gi, '')
+      .replace(/\[tag voice\]/gi, '')
+      .replace(CHAR_REF_LOCK_INSTRUCTION, '')
+      .replace(VOICE_REF_LOCK_INSTRUCTION, '')
+      .replace(TEMPORAL_CHAR_CLAUSE, '')
+      .replace(TEMPORAL_VOICE_CLAUSE, '')
+      .replace(/^Character Reference Details:.*$/gim, '')
+      .replace(/^Voice Reference Details:.*$/gim, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    sections[key] = val;
+  }
+
+  // Restore clean standard defaults if stripping left core sections empty
+  if (!sections.SUBJECT_DESCRIPTION) {
+    sections.SUBJECT_DESCRIPTION =
+      'Natural human presenter hands and torso framed cleanly without distracting elements.';
+  }
+  if (!sections.TEMPORAL_CONSISTENCY) {
+    sections.TEMPORAL_CONSISTENCY =
+      'Maintain continuous subject appearance, lighting temperature, and environment across all scene transitions.';
+  }
+
+  // 2. Character Reference — Section 5 & Section 15 (ONLY when enableCharacterTag is ACTIVE)
+  if (hasCharRef) {
+    const charMeta = [omni?.characterName?.trim(), omni?.characterDescription?.trim()]
+      .filter(Boolean)
+      .join(': ');
+    const charDetailsLine = charMeta ? `\nCharacter Reference Details: ${charMeta}` : '';
+    sections.SUBJECT_DESCRIPTION = `[tag your character image]\n${CHAR_REF_LOCK_INSTRUCTION}${charDetailsLine}\n${sections.SUBJECT_DESCRIPTION}`;
+    sections.TEMPORAL_CONSISTENCY = `${sections.TEMPORAL_CONSISTENCY} ${TEMPORAL_CHAR_CLAUSE}`.trim();
+  }
+
+  // 3. Voice Reference — Section 20 & Section 15 (ONLY when enableVoiceTag is ACTIVE)
+  if (hasVoiceRef) {
+    const voiceLabel = omni?.voiceLabel?.trim();
+    const voiceChars = omni?.voiceCharacteristics?.trim();
+    const voiceMeta = [voiceLabel, voiceChars].filter(Boolean).join(': ');
+    const voiceDetailsLine = voiceMeta ? `\nVoice Reference Details: ${voiceMeta}` : '';
+    sections.AUDIO_INSTRUCTIONS = `[tag voice]\n${VOICE_REF_LOCK_INSTRUCTION}${voiceDetailsLine}\n${sections.AUDIO_INSTRUCTIONS}`.trim();
+    sections.TEMPORAL_CONSISTENCY = `${sections.TEMPORAL_CONSISTENCY} ${TEMPORAL_VOICE_CLAUSE}`.trim();
+  }
+
+  return sections;
+}
+
 export async function generateProfessionalVideoPrompt(
   config: AIModuleConfig,
   project: AnalysisProject
@@ -602,6 +873,18 @@ export async function generateProfessionalVideoPrompt(
       caption: `[USER_PRODUCT_SOURCE_OF_TRUTH_${idx + 1}: ${p.label}]`,
     };
   });
+
+  const { omni, hasCharRef, hasVoiceRef } = resolveOmniTags(project.outputSettings);
+  if (hasCharRef && omni?.characterRefImages.length) {
+    omni.characterRefImages.slice(0, 3).forEach((dataUrl, idx) => {
+      const { mimeType, base64 } = parseDataUrl(dataUrl);
+      images.push({
+        mimeType,
+        base64,
+        caption: `[CHARACTER_REFERENCE_IMAGE_${idx + 1}: ${omni.characterName || 'Main Presenter'}]`,
+      });
+    });
+  }
 
   const systemPrompt = `You are an expert AI Video Prompt Engineer for affiliate product videos (Sora, Runway, Kling, Veo, Luma).
 CRITICAL RULES:
@@ -616,11 +899,19 @@ CRITICAL RULES:
       ? `${project.outputSettings.customDurationSeconds} seconds`
       : project.outputSettings.durationPreset.replace('s', ' seconds');
 
+  const selectedVariation =
+    project.replacementMapping?.mode === 'creative_variation'
+      ? project.replacementMapping.creativeVariations.find(
+          (v) => v.id === project.replacementMapping?.selectedVariationId
+        )
+      : undefined;
+
   const userPrompt = `Generate a complete 21-section professional AI video prompt in ENGLISH based on:
 User Product: ${JSON.stringify(project.userProduct)}
 User Product Real-World Dimensions (must be strictly preserved in scale, hand grip, and camera framing): ${project.userProductDimensionsInput || 'Use proportions from userProduct analysis'}
 Affiliate Structure: ${JSON.stringify(project.affiliateStructure)}
 Replacement Mapping (${project.replacementMapping?.mode}): ${JSON.stringify(project.replacementMapping)}
+${selectedVariation ? `ACTIVE SELECTED CREATIVE VARIATION (MODE C — prioritize this visual approach, motion concept, composition, and scene flow): ${JSON.stringify(selectedVariation)}` : ''}
 Scenes (respecting edits & locks): ${JSON.stringify(project.scenes.map(({ referenceFrameDataUrl: _omit, ...rest }) => rest))}
 Motion Breakdown: ${JSON.stringify(project.motions)}
 Output Settings:
@@ -633,6 +924,20 @@ Output Settings:
 - Audio Language (Voice-over / Dialogue): ${(project.outputSettings.audioLanguage || 'Indonesia') === 'Indonesia' ? 'Indonesian (Bahasa Indonesia)' : 'English'}
 
 Note: Keep all 21 section headers and technical video instructions in English, but in 20. AUDIO INSTRUCTIONS explicitly specify that the spoken voice-over/dialogue must be delivered in ${(project.outputSettings.audioLanguage || 'Indonesia') === 'Indonesia' ? 'Indonesian (Bahasa Indonesia)' : 'English'}.
+${
+  hasCharRef
+    ? `OMNI 1.2 FLASH CHARACTER REFERENCE ENABLED:
+- You MUST begin "SUBJECT_DESCRIPTION" with the exact literal tag "[tag your character image]" followed by the character description (${omni?.characterName || 'Main Presenter'}; ${omni?.characterDescription || 'preserve exact face, body, hair/hijab, and outfit from CHARACTER_REFERENCE_IMAGE'}).
+- Explicitly bind this same character across ALL scenes, camera angles, movements, and product interactions in "SUBJECT_DESCRIPTION" and "TEMPORAL_CONSISTENCY".`
+    : 'DO NOT include "[tag your character image]" anywhere in the prompt.'
+}
+${
+  hasVoiceRef
+    ? `OMNI 1.2 FLASH VOICE REFERENCE ENABLED:
+- You MUST begin "AUDIO_INSTRUCTIONS" with the exact literal tag "[tag voice]" followed by voice reference "${omni?.voiceLabel || 'Primary Presenter Voice'}" and vocal characteristics (${omni?.voiceCharacteristics || 'consistent timbre, accent, intonation, articulation, and delivery style'}).
+- Specify that this exact voice applies consistently across all dialogue and voice-over throughout every scene without changing voice identity.`
+    : 'DO NOT include "[tag voice]" anywhere in the prompt.'
+}
 
 Return JSON with exact keys:
 {
@@ -663,15 +968,16 @@ Return JSON with exact keys:
 
   const raw = await callMultimodalLLM(config, systemPrompt, userPrompt, images);
   const parsed = extractJsonFromText<{ sections: Record<PromptSectionKey, string> }>(raw);
+  const validatedSections = enforceOmniReferenceTags(parsed.sections, project.outputSettings);
 
   const mainLines = PROMPT_SECTION_ORDER.filter((s) => s.key !== 'NEGATIVE_PROMPT').map(
-    (s) => `${s.label}:\n${parsed.sections[s.key] || ''}`
+    (s) => `${s.label}:\n${validatedSections[s.key] || ''}`
   );
 
   return {
-    sections: parsed.sections,
+    sections: validatedSections,
     fullPromptText: mainLines.join('\n\n'),
-    negativePrompt: parsed.sections.NEGATIVE_PROMPT || '',
+    negativePrompt: validatedSections.NEGATIVE_PROMPT || '',
     generatedAt: new Date().toISOString(),
   };
 }
@@ -785,8 +1091,18 @@ export function buildLocalStructuredPrompt(project: AnalysisProject): GeneratedP
     )
     .join(' ');
 
-  const sections: Record<PromptSectionKey, string> = {
-    VIDEO_CONCEPT: rep?.newVideoConceptSummary || 'Affiliate product showcase video reconstructing reference pacing with user product.',
+  const selectedVariation =
+    rep?.mode === 'creative_variation'
+      ? rep.creativeVariations.find((v) => v.id === rep.selectedVariationId)
+      : undefined;
+
+  const conceptText = selectedVariation
+    ? `${selectedVariation.title}: ${selectedVariation.visualApproach} Motion: ${selectedVariation.motionConcept} Composition: ${selectedVariation.compositionConcept} Flow: ${selectedVariation.sceneFlow}`
+    : rep?.newVideoConceptSummary ||
+      'Affiliate product showcase video reconstructing reference pacing with user product.';
+
+  const rawSections: Record<PromptSectionKey, string> = {
+    VIDEO_CONCEPT: conceptText,
     PRODUCT_IDENTITY: `${up?.productName || project.userProductNameInput || 'User Product'} (${up?.category || 'Consumer Product'}).`,
     PRODUCT_APPEARANCE: `Exact shape: ${up?.shape || 'match reference photo'}. Real-world dimensions & proportions: ${project.userProductDimensionsInput ? `${project.userProductDimensionsInput}; ` : ''}${up?.proportions || 'true to photo'}. Colors: ${up?.colors || 'match photo'}. Material & texture: ${up?.material || 'match photo'}, ${up?.texture || 'natural'}. Logo & labels: ${up?.logoAndText || 'preserve exact branding'}, ${up?.labels || 'preserve exact label'}.`,
     SCENE_DESCRIPTION: sceneLines || 'Clean affiliate demonstration setting.',
@@ -809,6 +1125,8 @@ export function buildLocalStructuredPrompt(project: AnalysisProject): GeneratedP
     NEGATIVE_PROMPT: 'distorted product shape, altered logo, unreadable or hallucinated text, extra fingers, morphing object, inconsistent lighting, blurry product label, reference brand watermark, sudden teleportation, low resolution, artifacts.',
   };
 
+  const sections = enforceOmniReferenceTags(rawSections, os);
+
   const mainLines = PROMPT_SECTION_ORDER.filter((s) => s.key !== 'NEGATIVE_PROMPT').map(
     (s) => `${s.label}:\n${sections[s.key]}`
   );
@@ -819,4 +1137,75 @@ export function buildLocalStructuredPrompt(project: AnalysisProject): GeneratedP
     negativePrompt: sections.NEGATIVE_PROMPT,
     generatedAt: new Date().toISOString(),
   };
+}
+
+export function buildLocalCreativeVariations(
+  project: AnalysisProject
+): CreativeVariationConcept[] {
+  const productName =
+    project.userProduct?.productName ||
+    project.userProductNameInput ||
+    'Produk Pengguna';
+  const func =
+    project.userProduct?.functionalUse ||
+    'demonstrasi penggunaan dan keunggulan visual produk';
+
+  return [
+    {
+      id: `var_local_1_${Date.now()}`,
+      title: 'Variasi 1 — Problem-Solution Hook Cepat (POV / Handheld)',
+      visualApproach: `Buka dengan close-up masalah sehari-hari yang relevan, lalu transisi cepat memperlihatkan ${productName} dalam genggaman tangan di pencahayaan natural ruangan.`,
+      motionConcept:
+        'Gerakan tangan dinamis dari luar frame mengambil produk, memutar 180 derajat untuk memperlihatkan detail utama, lalu langsung mendemonstrasikan fungsi.',
+      compositionConcept:
+        'Framing vertikal 9:16 tight medium shot ke extreme close-up detail label dan tekstur.',
+      sceneFlow: `Hook masalah (0-3s) -> Reveal ${productName} (3-6s) -> Demo ${func} (6-12s) -> CTA akhir (12-15s).`,
+    },
+    {
+      id: `var_local_2_${Date.now()}`,
+      title: 'Variasi 2 — Estetik Studio Macro & Detail Showcase',
+      visualApproach: `Tampilan bersih di atas meja minimalis dengan rim-light lembut yang menonjolkan bentuk, warna, dan material ${productName}.`,
+      motionConcept:
+        'Pergerakan kamera dolly-in lambat dan orbit halus mengelilingi produk; tangan masuk perlahan hanya saat menguji fungsi utama.',
+      compositionConcept:
+        'Rule-of-thirds bersih dengan shallow depth of field (latar belakang bokeh lembut).',
+      sceneFlow: `Establishing shot produk (0-4s) -> Macro detail logo & tekstur (4-8s) -> Demo fungsi singkat (8-12s) -> Closing shot simetris (12-15s).`,
+    },
+    {
+      id: `var_local_3_${Date.now()}`,
+      title: 'Variasi 3 — Storytelling Lifestyle & Social Proof',
+      visualApproach: `Menampilkan ${productName} dalam rutinitas nyata pengguna (meja kerja / ruang tamu / aktivitas harian) dengan pencahayaan hangat.`,
+      motionConcept:
+        'Tracking shot natural mengikuti aktivitas subjek menggunakan produk secara nyata dari awal hingga selesai.',
+      compositionConcept:
+        'Medium lifestyle shot bergantian dengan over-the-shoulder POV saat produk dioperasikan.',
+      sceneFlow: `Situasi aktivitas harian (0-3s) -> Cara pakai ${productName} (3-9s) -> Hasil visual nyata setelah pemakaian (9-13s) -> Ajakan aksi (13-15s).`,
+    },
+  ];
+}
+
+export async function generateCreativeVariations(
+  config: AIModuleConfig,
+  project: AnalysisProject
+): Promise<CreativeVariationConcept[]> {
+  const systemPrompt = `You are a Creative Affiliate Video Strategist.
+Generate EXACTLY 2 genuinely distinct Creative Affiliate Video Variations (MODE C) for the user's product.
+CRITICAL LANGUAGE RULE: Every single text value in the JSON ("title", "visualApproach", "motionConcept", "compositionConcept", "sceneFlow") MUST be written in clear, natural INDONESIAN (Bahasa Indonesia). Do NOT write descriptions in English.
+Each variation MUST have a different visual approach, motion concept, composition concept, and scene flow.
+Output ONLY valid JSON: { "variations": [ { "id": "var_1", "title": "...", "visualApproach": "...", "motionConcept": "...", "compositionConcept": "...", "sceneFlow": "..." }, { "id": "var_2", "title": "...", "visualApproach": "...", "motionConcept": "...", "compositionConcept": "...", "sceneFlow": "..." } ] }.`;
+
+  const userPrompt = `Buat 2 variasi konsep affiliate Mode C yang berbeda satu sama lain dalam BAHASA INDONESIA untuk produk berikut:
+Produk Pengguna: ${JSON.stringify(project.userProduct || { productName: project.userProductNameInput, notes: project.userProductNotesInput })}
+Dimensi Produk: ${project.userProductDimensionsInput || 'Standar'}
+Konteks Video Referensi: ${JSON.stringify(project.videoIdentification)}
+Konteks Visual: ${JSON.stringify(project.visualAnalysis)}
+
+Pastikan seluruh isi "title", "visualApproach", "motionConcept", "compositionConcept", dan "sceneFlow" menggunakan Bahasa Indonesia yang mudah dipahami.`;
+
+  const raw = await callMultimodalLLM(config, systemPrompt, userPrompt);
+  const parsed = extractJsonFromText<{ variations: CreativeVariationConcept[] }>(raw);
+  return (parsed.variations || []).slice(0, 2).map((v, idx) => ({
+    ...v,
+    id: `var_ai_${Date.now()}_${idx}`,
+  }));
 }

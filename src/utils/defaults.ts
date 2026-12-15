@@ -1,10 +1,17 @@
 import type {
   AnalysisProject,
   APISettings,
+  OmniReferenceSettings,
   OutputSettings,
   ProductPhotoAngle,
   PromptSectionKey,
 } from '../types/studio';
+
+export const APP_NAME = 'AI Affiliate Video Analyzer & Product Replacement Studio';
+export const APP_SHORT_NAME = 'AFFILIATE STUDIO';
+export const APP_VERSION = '2.0';
+export const APP_VERSION_TAG = `V${APP_VERSION}`;
+export const APP_FULL_NAME = `${APP_NAME} ${APP_VERSION_TAG}`;
 
 export const PRODUCT_PHOTO_SLOTS: Array<{
   angle: ProductPhotoAngle;
@@ -45,6 +52,16 @@ export const PROMPT_SECTION_ORDER: Array<{ key: PromptSectionKey; label: string 
   { key: 'NEGATIVE_PROMPT', label: '21. NEGATIVE PROMPT' },
 ];
 
+export const DEFAULT_OMNI_REFERENCE: OmniReferenceSettings = {
+  enableCharacterTag: false,
+  characterName: '',
+  characterDescription: '',
+  characterRefImages: [],
+  enableVoiceTag: false,
+  voiceLabel: '',
+  voiceCharacteristics: '',
+};
+
 export const DEFAULT_OUTPUT_SETTINGS: OutputSettings = {
   aspectRatio: '9:16',
   durationPreset: '15s',
@@ -54,6 +71,7 @@ export const DEFAULT_OUTPUT_SETTINGS: OutputSettings = {
   cameraStyle: 'Handheld',
   audioType: 'Voice-over',
   audioLanguage: 'Indonesia',
+  omniReference: { ...DEFAULT_OMNI_REFERENCE },
 };
 
 export const DEFAULT_API_SETTINGS: APISettings = {
